@@ -5,13 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SurveyStore.load();
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AppLanguageProvider()..load()),
         ChangeNotifierProvider(create: (_) => AppSettingsProvider()..load()),
         ChangeNotifierProvider(create: (_) => AppSessionProvider()..load()),
-        ChangeNotifierProvider(create: (_) => UserProgressProvider()),
+        ChangeNotifierProvider(create: (_) => UserProgressProvider()..load()),
       ],
       child: const GramaSathiApp(),
     ),
@@ -61,12 +62,12 @@ class AppLanguageProvider extends ChangeNotifier {
 
 class AppSettingsProvider extends ChangeNotifier {
   static const _audioKey = 'audio_enabled';
-  bool _audioEnabled = true;
+  bool _audioEnabled = false;
   bool get audioEnabled => _audioEnabled;
 
   Future<void> load() async {
     final pref = await SharedPreferences.getInstance();
-    _audioEnabled = pref.getBool(_audioKey) ?? true;
+    _audioEnabled = pref.getBool(_audioKey) ?? false;
     notifyListeners();
   }
 
@@ -105,17 +106,30 @@ class AppSessionProvider extends ChangeNotifier {
 }
 
 class UserProgressProvider extends ChangeNotifier {
+  static const _completedKey = 'completed_lessons';
+  static const _quizBestKey = 'quiz_best';
   final Set<String> completedLessonIds = {};
   int quizBest = 0;
 
+  Future<void> load() async {
+    final pref = await SharedPreferences.getInstance();
+    completedLessonIds
+      ..clear()
+      ..addAll(pref.getStringList(_completedKey) ?? <String>[]);
+    quizBest = pref.getInt(_quizBestKey) ?? 0;
+    notifyListeners();
+  }
+
   void markLesson(String lessonId) {
     completedLessonIds.add(lessonId);
+    _save();
     notifyListeners();
   }
 
   void saveQuizScore(int score) {
     if (score > quizBest) {
       quizBest = score;
+      _save();
       notifyListeners();
     }
   }
@@ -123,7 +137,14 @@ class UserProgressProvider extends ChangeNotifier {
   void reset() {
     completedLessonIds.clear();
     quizBest = 0;
+    _save();
     notifyListeners();
+  }
+
+  Future<void> _save() async {
+    final pref = await SharedPreferences.getInstance();
+    await pref.setStringList(_completedKey, completedLessonIds.toList());
+    await pref.setInt(_quizBestKey, quizBest);
   }
 }
 
@@ -190,6 +211,36 @@ class AppI18n {
       'audioToggle': 'Audio Guidance',
       'progress': 'Progress',
       'userInfo': 'User Info',
+      'audioOff': 'Audio guidance is currently off',
+      'lessonsCount': '{count} lessons',
+      'servicesCount': '{count} services',
+      'questionsCount': '{count} questions',
+      'mcqsCount': '{count} MCQs',
+      'surveyProgress': 'Survey progress',
+      'latestSurveyCount': 'Saved responses: {count}',
+      'languageUpdated': 'Language updated',
+      'audioPlaying': 'Audio playing',
+      'audioUnavailable': 'Audio is not available for this language on this device',
+      'audioPaused': 'Audio paused',
+      'audioStopped': 'Audio stopped',
+      'langEnglish': 'English',
+      'langTelugu': 'Telugu',
+      'langHindi': 'Hindi',
+      'welcomeHello': 'Hello 👋',
+      'dashboard': 'Dashboard',
+      'homeRefreshed': 'Home updated',
+      'responses': 'Responses',
+      'ttsSetup': 'TTS Setup',
+      'ttsSetupSubtitle': 'Install Telugu and Hindi voice data',
+      'checkTtsSupport': 'Check TTS support',
+      'ttsSupportTitle': 'Language support',
+      'ttsSupported': 'Supported',
+      'ttsNotSupported': 'Not supported',
+      'openDeviceSettings': 'Open device settings and install voice packs',
+      'ttsStep1': 'Update Speech Services by Google from Play Store.',
+      'ttsStep2': 'Set Text-to-speech engine to Speech Services by Google.',
+      'ttsStep3': 'Download voice data for Telugu (India) and Hindi (India).',
+      'ttsStep4': 'Restart app and try audio again.',
     },
     'te': {
       'appName': 'గ్రామసాథి',
@@ -252,6 +303,36 @@ class AppI18n {
       'audioToggle': 'ఆడియో మార్గదర్శకం',
       'progress': 'ప్రగతి',
       'userInfo': 'వాడుకరి సమాచారం',
+      'audioOff': 'ఆడియో మార్గదర్శకం ప్రస్తుతం ఆఫ్‌లో ఉంది',
+      'lessonsCount': '{count} పాఠాలు',
+      'servicesCount': '{count} సేవలు',
+      'questionsCount': '{count} ప్రశ్నలు',
+      'mcqsCount': '{count} MCQs',
+      'surveyProgress': 'సర్వే పురోగతి',
+      'latestSurveyCount': 'సేవ్ చేసిన సమాధానాలు: {count}',
+      'languageUpdated': 'భాష నవీకరించబడింది',
+      'audioPlaying': 'ఆడియో ప్లే అవుతోంది',
+      'audioUnavailable': 'ఈ పరికరంలో ఈ భాషకు ఆడియో అందుబాటులో లేదు',
+      'audioPaused': 'ఆడియో పాజ్ అయింది',
+      'audioStopped': 'ఆడియో ఆపబడింది',
+      'langEnglish': 'ఇంగ్లీష్',
+      'langTelugu': 'తెలుగు',
+      'langHindi': 'హిందీ',
+      'welcomeHello': 'హలో 👋',
+      'dashboard': 'డాష్‌బోర్డ్',
+      'homeRefreshed': 'హోమ్ నవీకరించబడింది',
+      'responses': 'సమాధానాలు',
+      'ttsSetup': 'TTS సెటప్',
+      'ttsSetupSubtitle': 'తెలుగు మరియు హిందీ వాయిస్ డేటా ఇన్‌స్టాల్ చేయండి',
+      'checkTtsSupport': 'TTS సపోర్ట్ తనిఖీ చేయండి',
+      'ttsSupportTitle': 'భాష మద్దతు',
+      'ttsSupported': 'మద్దతు ఉంది',
+      'ttsNotSupported': 'మద్దతు లేదు',
+      'openDeviceSettings': 'డివైస్ సెట్టింగ్స్‌లో వాయిస్ ప్యాక్స్ ఇన్‌స్టాల్ చేయండి',
+      'ttsStep1': 'Play Storeలో Speech Services by Google ను అప్‌డేట్ చేయండి.',
+      'ttsStep2': 'Text-to-speech ఇంజిన్‌ను Speech Services by Google గా సెట్ చేయండి.',
+      'ttsStep3': 'తెలుగు (భారత్), హిందీ (భారత్) వాయిస్ డేటాను డౌన్‌లోడ్ చేయండి.',
+      'ttsStep4': 'యాప్ మళ్లీ ఓపెన్ చేసి ఆడియో ప్రయత్నించండి.',
     },
     'hi': {
       'appName': 'ग्रामसाथी',
@@ -314,6 +395,36 @@ class AppI18n {
       'audioToggle': 'ऑडियो मार्गदर्शन',
       'progress': 'प्रगति',
       'userInfo': 'उपयोगकर्ता जानकारी',
+      'audioOff': 'ऑडियो मार्गदर्शन अभी बंद है',
+      'lessonsCount': '{count} पाठ',
+      'servicesCount': '{count} सेवाएं',
+      'questionsCount': '{count} प्रश्न',
+      'mcqsCount': '{count} MCQs',
+      'surveyProgress': 'सर्वे प्रगति',
+      'latestSurveyCount': 'सेव किए गए जवाब: {count}',
+      'languageUpdated': 'भाषा अपडेट हो गई',
+      'audioPlaying': 'ऑडियो चल रहा है',
+      'audioUnavailable': 'इस डिवाइस पर इस भाषा के लिए ऑडियो उपलब्ध नहीं है',
+      'audioPaused': 'ऑडियो पॉज़ हुआ',
+      'audioStopped': 'ऑडियो बंद हुआ',
+      'langEnglish': 'अंग्रेजी',
+      'langTelugu': 'तेलुगु',
+      'langHindi': 'हिंदी',
+      'welcomeHello': 'हेलो 👋',
+      'dashboard': 'डैशबोर्ड',
+      'homeRefreshed': 'होम अपडेट हो गया',
+      'responses': 'जवाब',
+      'ttsSetup': 'TTS सेटअप',
+      'ttsSetupSubtitle': 'तेलुगु और हिंदी वॉइस डेटा इंस्टॉल करें',
+      'checkTtsSupport': 'TTS सपोर्ट जांचें',
+      'ttsSupportTitle': 'भाषा सपोर्ट',
+      'ttsSupported': 'सपोर्टेड',
+      'ttsNotSupported': 'सपोर्ट नहीं',
+      'openDeviceSettings': 'डिवाइस सेटिंग्स में वॉइस पैक इंस्टॉल करें',
+      'ttsStep1': 'Play Store से Speech Services by Google अपडेट करें।',
+      'ttsStep2': 'Text-to-speech इंजन को Speech Services by Google चुनें।',
+      'ttsStep3': 'तेलुगु (भारत) और हिंदी (भारत) वॉइस डेटा डाउनलोड करें।',
+      'ttsStep4': 'ऐप दोबारा खोलकर ऑडियो चलाएं।',
     },
   };
 
@@ -323,6 +434,14 @@ class AppI18n {
   }
 
   static String byCode(String code, String key) => texts[code]?[key] ?? texts['en']![key] ?? key;
+
+  static String tArgs(BuildContext context, String key, Map<String, String> args) {
+    var text = t(context, key);
+    args.forEach((argKey, value) {
+      text = text.replaceAll('{$argKey}', value);
+    });
+    return text;
+  }
 }
 
 class AudioService {
@@ -331,33 +450,201 @@ class AudioService {
   factory AudioService() => _instance;
 
   final FlutterTts _tts = FlutterTts();
+  bool _configured = false;
 
-  Future<void> speak(String text, String langCode) async {
-    await _tts.setLanguage(_ttsLang(langCode));
-    await _tts.setSpeechRate(0.44);
-    await _tts.setVolume(1.0);
-    await _tts.speak(text);
+  Future<bool> speak(String text, String langCode) async {
+    final normalized = _normalizeTextForTts(text, langCode);
+    if (normalized.trim().isEmpty) return false;
+    try {
+      if (!_configured) {
+        try {
+          await _tts.awaitSpeakCompletion(true);
+        } catch (_) {
+          // Some engines do not support this configuration.
+        }
+        _configured = true;
+      }
+      await _tts.stop();
+      final applied = await _applyLanguageAndVoice(langCode);
+      if (!applied) return false;
+      await _tts.setSpeechRate(0.38);
+      await _tts.setVolume(1.0);
+      await _tts.setPitch(1.0);
+      return await _speakInChunks(normalized);
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> pause() async {
     try {
       await _tts.pause();
     } catch (_) {
-      await _tts.stop();
+      try {
+        await _tts.stop();
+      } catch (_) {}
     }
   }
 
-  Future<void> stop() => _tts.stop();
+  Future<void> stop() async {
+    try {
+      await _tts.stop();
+    } catch (_) {}
+  }
 
-  String _ttsLang(String code) {
+  List<String> _langCandidates(String code) {
     switch (code) {
       case 'te':
-        return 'te-IN';
+        return ['te-IN', 'te', 'te_IN'];
       case 'hi':
-        return 'hi-IN';
+        return ['hi-IN', 'hi', 'hi_IN'];
       default:
-        return 'en-IN';
+        return ['en-IN', 'en', 'en_US'];
     }
+  }
+
+  Future<bool> _applyLanguageAndVoice(String code) async {
+    final candidates = _langCandidates(code);
+
+    for (final lang in candidates) {
+      try {
+        final result = await _tts.setLanguage(lang);
+        if (_isSetSuccess(result)) {
+          await _trySetMatchingVoice(lang);
+          return true;
+        }
+      } catch (_) {
+        // Try next fallback.
+      }
+    }
+
+    return false;
+  }
+
+  Future<void> _trySetMatchingVoice(String langCode) async {
+    try {
+      final voices = await _tts.getVoices;
+      if (voices is! List) return;
+      final target = langCode.toLowerCase().replaceAll('_', '-');
+
+      // Prefer exact locale match first for better pronunciation.
+      for (final voice in voices) {
+        if (voice is! Map) continue;
+        final localeRaw = '${voice['locale'] ?? ''}'.toLowerCase().replaceAll('_', '-');
+        if (localeRaw == target) {
+          final name = voice['name'];
+          if (name != null) {
+            await _tts.setVoice({'name': '$name', 'locale': voice['locale'] ?? langCode});
+          }
+          return;
+        }
+      }
+
+      // Fallback to same base language (te, hi, en).
+      for (final voice in voices) {
+        if (voice is! Map) continue;
+        final localeRaw = '${voice['locale'] ?? ''}'.toLowerCase().replaceAll('_', '-');
+        if (localeRaw.startsWith(target.split('-').first)) {
+          final name = voice['name'];
+          if (name != null) {
+            await _tts.setVoice({'name': '$name', 'locale': voice['locale'] ?? langCode});
+          }
+          return;
+        }
+      }
+    } catch (_) {
+      // Voice selection is optional across devices.
+    }
+  }
+
+  bool _isSetSuccess(dynamic result) {
+    if (result == null) return true;
+    if (result is int) return result == 1;
+    if (result is bool) return result;
+    if (result is String) {
+      final v = result.toLowerCase();
+      return v.contains('success') || v == '1' || v == 'ok' || v == 'true';
+    }
+    return false;
+  }
+
+  String _normalizeTextForTts(String input, String langCode) {
+    var text = input
+        .replaceAll('👋', '')
+        .replaceAll('🔊', '')
+        .replaceAll('&', ' and ')
+        .replaceAll(RegExp(r'\s+'), ' ');
+
+    // Improve pronunciation for mixed-language terms.
+    if (langCode == 'te') {
+      text = _replaceAllWord(text, 'UPI', 'యూపీఐ');
+      text = _replaceAllWord(text, 'QR', 'క్యూ ఆర్');
+      text = _replaceAllWord(text, 'PIN', 'పిన్');
+      text = _replaceAllWord(text, 'OTP', 'ఓటీపీ');
+      text = _replaceAllWord(text, 'SMS', 'ఎస్ఎంఎస్');
+      text = _replaceAllWord(text, 'PhonePe', 'ఫోన్ పే');
+      text = _replaceAllWord(text, 'GPay', 'జీ పే');
+      text = _replaceAllWord(text, 'WhatsApp', 'వాట్సాప్');
+      text = _replaceAllWord(text, 'Google Maps', 'గూగుల్ మ్యాప్స్');
+      text = _replaceAllWord(text, 'CSC', 'సి ఎస్ సి');
+      text = _replaceAllWord(text, 'PMAY', 'పీ ఎం ఏ వై');
+    } else if (langCode == 'hi') {
+      text = _replaceAllWord(text, 'UPI', 'यूपीआई');
+      text = _replaceAllWord(text, 'QR', 'क्यू आर');
+      text = _replaceAllWord(text, 'PIN', 'पिन');
+      text = _replaceAllWord(text, 'OTP', 'ओटीपी');
+      text = _replaceAllWord(text, 'SMS', 'एसएमएस');
+      text = _replaceAllWord(text, 'PhonePe', 'फोनपे');
+      text = _replaceAllWord(text, 'GPay', 'जीपे');
+      text = _replaceAllWord(text, 'WhatsApp', 'व्हाट्सएप');
+      text = _replaceAllWord(text, 'Google Maps', 'गूगल मैप्स');
+      text = _replaceAllWord(text, 'CSC', 'सी एस सी');
+      text = _replaceAllWord(text, 'PMAY', 'पी एम ए वाय');
+    }
+
+    return text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  String _replaceAllWord(String input, String word, String replacement) {
+    return input.replaceAll(RegExp('\\b${RegExp.escape(word)}\\b', caseSensitive: false), replacement);
+  }
+
+  Future<bool> _speakInChunks(String text) async {
+    final parts = text
+        .split(RegExp(r'[.!?\n]'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return false;
+
+    for (final part in parts) {
+      final result = await _tts.speak(part);
+      if (!_isSetSuccess(result)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<Map<String, bool>> checkLanguageSupport() async {
+    Future<bool> check(String code) async {
+      final candidates = _langCandidates(code);
+      for (final lang in candidates) {
+        try {
+          final available = await _tts.isLanguageAvailable(lang);
+          if (available == true) return true;
+        } catch (_) {
+          // ignore and try next
+        }
+      }
+      return false;
+    }
+
+    return <String, bool>{
+      'en': await check('en'),
+      'te': await check('te'),
+      'hi': await check('hi'),
+    };
   }
 }
 
@@ -485,6 +772,71 @@ class CustomCard extends StatelessWidget {
   }
 }
 
+class GradientCard extends StatelessWidget {
+  const GradientCard({
+    super.key,
+    required this.child,
+    required this.gradient,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 20,
+  });
+
+  final Widget child;
+  final Gradient gradient;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: gradient,
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 14,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+class CustomText extends StatelessWidget {
+  const CustomText(
+    this.text, {
+    super.key,
+    this.size = 14,
+    this.weight = FontWeight.w600,
+    this.color,
+    this.maxLines,
+    this.overflow,
+    this.align,
+  });
+
+  final String text;
+  final double size;
+  final FontWeight weight;
+  final Color? color;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  final TextAlign? align;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      maxLines: maxLines,
+      overflow: overflow,
+      textAlign: align,
+      style: TextStyle(fontSize: size, fontWeight: weight, color: color),
+    );
+  }
+}
+
 class GradientButton extends StatelessWidget {
   const GradientButton({
     super.key,
@@ -546,21 +898,27 @@ class AudioButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final lang = context.watch<AppLanguageProvider>().code;
     final audioEnabled = context.watch<AppSettingsProvider>().audioEnabled;
+    if (!audioEnabled) {
+      return const SizedBox.shrink();
+    }
     return Row(
       children: [
         Expanded(
           child: GradientButton(
-            label: '🔊 ${AppI18n.t(context, 'playAudio')}',
+            label: AppI18n.t(context, 'playAudio'),
             gradient: AppGradients.quiz,
             icon: Icons.volume_up_rounded,
-            onTap: () {
-              if (!audioEnabled) {
+            onTap: () async {
+              final ok = await AudioService().speak(textToRead, lang);
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('${AppI18n.t(context, 'audioToggle')}: Off')),
+                  SnackBar(
+                    content: Text(
+                      ok ? AppI18n.t(context, 'audioPlaying') : AppI18n.t(context, 'audioUnavailable'),
+                    ),
+                  ),
                 );
-                return;
               }
-              AudioService().speak(textToRead, lang);
             },
           ),
         ),
@@ -574,7 +932,7 @@ class AudioButton extends StatelessWidget {
               await AudioService().pause();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(AppI18n.t(context, 'actionCompleted'))),
+                  SnackBar(content: Text(AppI18n.t(context, 'audioPaused'))),
                 );
               }
             },
@@ -590,7 +948,7 @@ class AudioButton extends StatelessWidget {
               await AudioService().stop();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(AppI18n.t(context, 'actionCompleted'))),
+                  SnackBar(content: Text(AppI18n.t(context, 'audioStopped'))),
                 );
               }
             },
@@ -625,7 +983,7 @@ Future<void> performLogout(BuildContext context) async {
   AudioService().stop();
   await session.logout();
   progress.reset();
-  SurveyStore.data.clear();
+  await SurveyStore.clear();
   if (!context.mounted) return;
   Navigator.pushAndRemoveUntil(
     context,
@@ -650,9 +1008,9 @@ void showLanguageSheet(BuildContext context) {
                 children: [
                   Text(AppI18n.t(context, 'changeLanguage'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 12),
-                  _LanguageTile(code: 'en', label: 'English', selected: lang.code == 'en'),
-                  _LanguageTile(code: 'te', label: 'తెలుగు', selected: lang.code == 'te'),
-                  _LanguageTile(code: 'hi', label: 'हिन्दी', selected: lang.code == 'hi'),
+                  _LanguageTile(code: 'en', label: AppI18n.t(context, 'langEnglish'), selected: lang.code == 'en'),
+                  _LanguageTile(code: 'te', label: AppI18n.t(context, 'langTelugu'), selected: lang.code == 'te'),
+                  _LanguageTile(code: 'hi', label: AppI18n.t(context, 'langHindi'), selected: lang.code == 'hi'),
                 ],
               );
             },
@@ -682,7 +1040,12 @@ class _LanguageTile extends StatelessWidget {
       title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
       onTap: () async {
         await context.read<AppLanguageProvider>().setLanguage(code);
-        if (context.mounted) Navigator.pop(context);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppI18n.t(context, 'languageUpdated'))),
+          );
+          Navigator.pop(context);
+        }
       },
     );
   }
@@ -1061,12 +1424,17 @@ class _LoginLanguageScreenState extends State<LoginLanguageScreen> {
                           icon: const Icon(Icons.language_rounded),
                           isExpanded: true,
                           onChanged: (v) {
-                            if (v != null) context.read<AppLanguageProvider>().setLanguage(v);
+                            if (v != null) {
+                              context.read<AppLanguageProvider>().setLanguage(v);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(AppI18n.t(context, 'languageUpdated'))),
+                              );
+                            }
                           },
-                          items: const [
-                            DropdownMenuItem(value: 'en', child: Text('English')),
-                            DropdownMenuItem(value: 'te', child: Text('తెలుగు')),
-                            DropdownMenuItem(value: 'hi', child: Text('हिन्दी')),
+                          items: [
+                            DropdownMenuItem(value: 'en', child: Text(AppI18n.t(context, 'langEnglish'))),
+                            DropdownMenuItem(value: 'te', child: Text(AppI18n.t(context, 'langTelugu'))),
+                            DropdownMenuItem(value: 'hi', child: Text(AppI18n.t(context, 'langHindi'))),
                           ],
                         ),
                       ),
@@ -1182,28 +1550,28 @@ class _HomeScreenState extends State<HomeScreen> {
       (
         module: AppModule.learning,
         title: AppI18n.t(context, 'digitalLearning'),
-        subtitle: '${lessons.length} lessons',
+        subtitle: AppI18n.tArgs(context, 'lessonsCount', {'count': '${lessons.length}'}),
         icon: Icons.menu_book_rounded,
         gradient: AppGradients.learning,
       ),
       (
         module: AppModule.services,
         title: AppI18n.t(context, 'govServices'),
-        subtitle: '${govServices.length} services',
+        subtitle: AppI18n.tArgs(context, 'servicesCount', {'count': '${govServices.length}'}),
         icon: Icons.account_balance_rounded,
         gradient: AppGradients.gov,
       ),
       (
         module: AppModule.survey,
         title: AppI18n.t(context, 'survey'),
-        subtitle: '4 questions',
+        subtitle: AppI18n.tArgs(context, 'questionsCount', {'count': '4'}),
         icon: Icons.assignment_rounded,
         gradient: AppGradients.survey,
       ),
       (
         module: AppModule.quiz,
         title: AppI18n.t(context, 'quiz'),
-        subtitle: '${quizQuestions.length} MCQs',
+        subtitle: AppI18n.tArgs(context, 'mcqsCount', {'count': '${quizQuestions.length}'}),
         icon: Icons.quiz_rounded,
         gradient: AppGradients.quiz,
       ),
@@ -1212,10 +1580,19 @@ class _HomeScreenState extends State<HomeScreen> {
     return GradientScaffold(
       appBar: appBarWithLanguage(context, AppI18n.t(context, 'appName')),
       body: MobileLayout(
-        child: ListView(
-          children: [
+        child: RefreshIndicator(
+          onRefresh: () async {
+            await Future.delayed(const Duration(milliseconds: 500));
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(AppI18n.t(context, 'homeRefreshed'))),
+              );
+            }
+          },
+          child: ListView(
+            children: [
             Text(
-              AppI18n.t(context, 'helloUser'),
+              AppI18n.t(context, 'welcomeHello'),
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 4),
@@ -1248,28 +1625,31 @@ class _HomeScreenState extends State<HomeScreen> {
                   return InkWell(
                     borderRadius: BorderRadius.circular(20),
                     onTap: () => Navigator.push(context, moduleRoute(t.module)),
-                    child: Container(
+                    child: SizedBox(
                       width: 180,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
+                      child: GradientCard(
                         gradient: t.gradient,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 12, offset: const Offset(0, 6)),
-                        ],
-                      ),
+                        padding: const EdgeInsets.all(14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Icon(t.icon, color: Colors.white, size: 32),
-                          Text(t.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-                          Text(t.subtitle, style: TextStyle(color: Colors.white.withValues(alpha: 0.92))),
+                          CustomText(
+                            t.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            size: 16,
+                            weight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                          CustomText(
+                            t.subtitle,
+                            color: Colors.white.withValues(alpha: 0.92),
+                          ),
                         ],
                       ),
+                    ),
                     ),
                   );
                 },
@@ -1301,10 +1681,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: AppI18n.t(context, 'quiz'),
                     onTap: () => Navigator.push(context, moduleRoute(AppModule.quiz)),
                   ),
+                  _QuickActionTile(
+                    icon: Icons.person_rounded,
+                    title: AppI18n.t(context, 'profile'),
+                    onTap: () => Navigator.push(context, moduleRoute(AppModule.profile)),
+                  ),
                 ],
               ),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1615,7 +2001,48 @@ class _SectionCard extends StatelessWidget {
 }
 
 class SurveyStore {
+  static const _surveyKey = 'survey_responses_v1';
   static final List<Map<String, dynamic>> data = [];
+
+  static Future<void> load() async {
+    final pref = await SharedPreferences.getInstance();
+    final raw = pref.getStringList(_surveyKey) ?? <String>[];
+    data
+      ..clear()
+      ..addAll(
+        raw.map<Map<String, dynamic>>((e) {
+          final parts = e.split('|');
+          return <String, dynamic>{
+            'smartphone': parts.isNotEmpty ? parts[0] : '',
+            'internet': parts.length > 1 ? parts[1] : '',
+            'upi': parts.length > 2 ? parts[2] : '',
+            'knowsSchemes': parts.length > 3 ? parts[3] == '1' : false,
+            'createdAt': parts.length > 4 ? parts[4] : '',
+          };
+        }),
+      );
+  }
+
+  static Future<void> add(Map<String, dynamic> response) async {
+    data.add(response);
+    await _save();
+  }
+
+  static Future<void> clear() async {
+    data.clear();
+    await _save();
+  }
+
+  static Future<void> _save() async {
+    final pref = await SharedPreferences.getInstance();
+    final encoded = data
+        .map(
+          (e) => '${e['smartphone']}|${e['internet']}|${e['upi']}|'
+              '${(e['knowsSchemes'] as bool) ? '1' : '0'}|${e['createdAt']}',
+        )
+        .toList();
+    await pref.setStringList(_surveyKey, encoded);
+  }
 }
 
 class SurveyScreen extends StatefulWidget {
@@ -1648,7 +2075,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
     setState(() => loading = true);
     await Future.delayed(const Duration(milliseconds: 600));
-    SurveyStore.data.add({
+    await SurveyStore.add({
       'smartphone': smartphone,
       'internet': internet,
       'upi': upi,
@@ -1681,6 +2108,16 @@ class _SurveyScreenState extends State<SurveyScreen> {
         child: ListView(
           children: [
             LinearProgressIndicator(value: progress, minHeight: 10, borderRadius: BorderRadius.circular(999)),
+            const SizedBox(height: 12),
+            Text(
+              AppI18n.t(context, 'surveyProgress'),
+              style: TextStyle(fontWeight: FontWeight.w700, color: Colors.black.withValues(alpha: 0.65)),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              AppI18n.tArgs(context, 'latestSurveyCount', {'count': '${SurveyStore.data.length}'}),
+              style: TextStyle(fontWeight: FontWeight.w600, color: Colors.black.withValues(alpha: 0.6)),
+            ),
             const SizedBox(height: 12),
             AudioButton(textToRead: readText),
             const SizedBox(height: 12),
@@ -2020,6 +2457,127 @@ class ProfileScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class TtsSetupScreen extends StatefulWidget {
+  const TtsSetupScreen({super.key});
+
+  @override
+  State<TtsSetupScreen> createState() => _TtsSetupScreenState();
+}
+
+class _TtsSetupScreenState extends State<TtsSetupScreen> {
+  bool loading = false;
+  Map<String, bool>? support;
+
+  Future<void> _checkSupport() async {
+    setState(() => loading = true);
+    final result = await AudioService().checkLanguageSupport();
+    if (!mounted) return;
+    setState(() {
+      support = result;
+      loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GradientScaffold(
+      appBar: appBarWithLanguage(context, AppI18n.t(context, 'ttsSetup')),
+      body: MobileLayout(
+        child: ListView(
+          children: [
+            CustomCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(AppI18n.t(context, 'ttsSetupSubtitle'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 10),
+                  _StepItem(text: AppI18n.t(context, 'ttsStep1')),
+                  _StepItem(text: AppI18n.t(context, 'ttsStep2')),
+                  _StepItem(text: AppI18n.t(context, 'ttsStep3')),
+                  _StepItem(text: AppI18n.t(context, 'ttsStep4')),
+                  const SizedBox(height: 6),
+                  Text(
+                    AppI18n.t(context, 'openDeviceSettings'),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black.withValues(alpha: 0.65),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            GradientButton(
+              label: AppI18n.t(context, 'checkTtsSupport'),
+              onTap: _checkSupport,
+              loading: loading,
+              gradient: AppGradients.quiz,
+              icon: Icons.check_circle_outline_rounded,
+            ),
+            if (support != null) ...[
+              const SizedBox(height: 12),
+              CustomCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(AppI18n.t(context, 'ttsSupportTitle'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                    const SizedBox(height: 8),
+                    _SupportRow(label: AppI18n.t(context, 'langEnglish'), ok: support!['en'] ?? false),
+                    _SupportRow(label: AppI18n.t(context, 'langTelugu'), ok: support!['te'] ?? false),
+                    _SupportRow(label: AppI18n.t(context, 'langHindi'), ok: support!['hi'] ?? false),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StepItem extends StatelessWidget {
+  const _StepItem({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Icon(Icons.brightness_1_rounded, size: 8, color: AppColors.primary),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600))),
+        ],
+      ),
+    );
+  }
+}
+
+class _SupportRow extends StatelessWidget {
+  const _SupportRow({required this.label, required this.ok});
+  final String label;
+  final bool ok;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
+        color: ok ? Colors.green : Colors.redAccent,
+      ),
+      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(ok ? AppI18n.t(context, 'ttsSupported') : AppI18n.t(context, 'ttsNotSupported')),
     );
   }
 }
